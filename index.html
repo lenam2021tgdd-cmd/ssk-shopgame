@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SSK GAMING | Shop Game</title><style>
+:root{color-scheme:dark;--bg:#080d18;--panel:#101a2b;--line:#20334d;--blue:#28c7ff;--green:#37e6a1}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 70% 0,#122849,var(--bg) 48%);color:#eef6ff;font:16px system-ui,Arial}
+header{padding:22px max(5vw,18px);display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);position:sticky;top:0;background:#080d18ed}
+.logo{font-weight:900;color:var(--blue);letter-spacing:2px;font-size:22px}a,button{cursor:pointer}main{max-width:1100px;margin:auto;padding:32px 18px}
+.hero,.panel,.product{background:linear-gradient(145deg,#14233a,#0c1423);border:1px solid var(--line);border-radius:18px;padding:22px}
+h1{font-size:clamp(34px,7vw,64px);line-height:1;margin:10px 0;color:white}h1 span{color:var(--blue)}.muted{color:#a8bad1}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:18px 0}
+.product h3{margin:6px 0}.price{color:var(--green);font-weight:800;font-size:20px}
+button{border:0;border-radius:10px;background:linear-gradient(90deg,#078dcc,#25c8ff);color:#00101b;font-weight:800;padding:12px 16px}
+input,textarea{width:100%;padding:12px;border-radius:9px;border:1px solid var(--line);background:#07101e;color:white;margin:6px 0 12px}
+.cartline{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.notice{padding:12px;border:1px solid #725d24;background:#2b2412;border-radius:10px;color:#ffe5a1}
+.hidden{display:none}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+footer{text-align:center;color:#8397b2;padding:30px}
+</style></head><body>
+<header><div class="logo">⚡ SSK GAMING</div><a href="#orders" class="muted">Tra cứu đơn</a></header>
+<main><section class="hero"><p class="muted">ROBLOX • BLOX FRUITS • FREE FIRE • LIÊN QUÂN</p><h1>LEVEL UP<br><span>YOUR GAME.</span></h1><p class="muted">Chọn sản phẩm, tạo đơn hàng và chuyển khoản theo thông tin được cung cấp.</p></section>
+<h2>🔥 Sản phẩm</h2><div id="products" class="grid">Đang tải sản phẩm…</div>
+<section class="panel"><h2>🛒 Giỏ hàng</h2><div id="cart">Chưa có sản phẩm.</div><h3 id="total">Tổng: 0đ</h3>
+<h2>Thông tin đặt hàng</h2><label>Họ tên<input id="name" maxlength="100" autocomplete="name"></label>
+<label>Kênh liên hệ<input id="contact" maxlength="120" placeholder="Email hoặc tên liên hệ (không nhập mật khẩu/OTP)"></label>
+<label>ID game / tên nhân vật<input id="gameId" maxlength="100"></label><label>Ghi chú<textarea id="note" maxlength="500"></textarea></label>
+<button id="create">TẠO ĐƠN HÀNG</button><p id="result" class="muted"></p></section>
+<section id="payment" class="panel hidden"><h2>🏦 Thông tin chuyển khoản</h2><p id="orderinfo"></p><div id="bank"></div><div class="notice">Đơn đang chờ xác nhận. Chỉ chủ shop mới xác nhận khi đã kiểm tra tiền thực nhận trong tài khoản. Màn hình này không phải bằng chứng thanh toán thành công.</div></section>
+<section id="orders" class="panel"><h2>Tra cứu đơn hàng</h2><input id="lookup" placeholder="Nhập mã đơn hàng"><button id="check">TRA CỨU</button><p id="lookupResult"></p></section>
+<footer>SSK GAMING • Không cung cấp mật khẩu, OTP hoặc mã khôi phục game cho bất kỳ ai.</footer></main>
+<script>
+const money=n=>new Intl.NumberFormat('vi-VN').format(n)+'đ';let products=[],cart={};
+async function api(url,opt={}){const r=await fetch(url,{...opt,headers:{'Content-Type':'application/json',...(opt.headers||{})}});const d=await r.json();if(!r.ok)throw Error(d.error||'Có lỗi');return d}
+function drawCart(){const box=document.querySelector('#cart');const entries=Object.entries(cart);box.innerHTML=entries.length?entries.map(([id,q])=>{let p=products.find(x=>x.id==id);return `<div class="cartline"><span>${p.name} × ${q}</span><span>${money(p.price_vnd*q)} <button data-remove="${id}">−</button></span></div>`}).join(''):'Chưa có sản phẩm.';let total=entries.reduce((s,[id,q])=>s+products.find(x=>x.id==id).price_vnd*q,0);document.querySelector('#total').textContent='Tổng: '+money(total);box.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{let id=b.dataset.remove;cart[id]--;if(cart[id]<=0)delete cart[id];drawCart()})}
+async function init(){products=await api('/api/products');document.querySelector('#products').innerHTML=products.map(p=>`<article class="product"><p class="muted">${p.category}</p><h3>${p.name}</h3><p class="muted">${p.description||''}</p><p class="price">${money(p.price_vnd)}</p><button data-add="${p.id}">THÊM VÀO GIỎ</button></article>`).join('')||'<p>Shop đang cập nhật sản phẩm.</p>';document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{cart[b.dataset.add]=(cart[b.dataset.add]||0)+1;drawCart()});drawCart()}
+document.querySelector('#create').onclick=async()=>{try{const items=Object.entries(cart).map(([productId,quantity])=>({productId:Number(productId),quantity}));const d=await api('/api/orders',{method:'POST',body:JSON.stringify({customerName:document.querySelector('#name').value,contact:document.querySelector('#contact').value,gameId:document.querySelector('#gameId').value,note:document.querySelector('#note').value,items})});document.querySelector('#payment').classList.remove('hidden');document.querySelector('#orderinfo').textContent=`Mã đơn: ${d.order_code} • Số tiền: ${money(d.total_vnd)} • Trạng thái: Chờ thanh toán`;const c=await api('/api/config');document.querySelector('#bank').textContent=`Ngân hàng: ${c.bankName} | Chủ tài khoản: ${c.bankAccountName} | Số tài khoản: ${c.bankAccountNumber||'Chưa cấu hình'} | Nội dung: ${d.order_code}`;cart={};drawCart();document.querySelector('#result').textContent='Đã tạo đơn. Hãy kiểm tra kỹ thông tin người nhận trong ứng dụng ngân hàng.'}catch(e){document.querySelector('#result').textContent=e.message}};
+document.querySelector('#check').onclick=async()=>{try{const d=await api('/api/orders/'+encodeURIComponent(document.querySelector('#lookup').value.trim()));document.querySelector('#lookupResult').textContent=`${d.order_code}: ${d.status} • ${money(d.total_vnd)}`}catch(e){document.querySelector('#lookupResult').textContent=e.message}};
+init().catch(e=>document.querySelector('#products').textContent='Chưa kết nối được máy chủ: '+e.message);
+</script></body></html>
